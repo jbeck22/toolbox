@@ -207,9 +207,13 @@
     if (!list.length) {
       empty.replaceChildren(state.items.length
         ? el("div", {}, "Nothing matches. ", el("button", { class: "link", onclick: clearFilters }, "Clear filters"))
-        : el("div", {}, el("p", {}, el("b", {}, "No inventory yet.")),
-            el("p", {}, "On the computer with Claude installed, run ", el("code", {}, "python3 toolbox.py push"), " (or wait for the next automatic sync)."),
-            el("p", {}, "Setup steps: github.com/jbeck22/toolbox")));
+        : STATIC
+          ? el("div", {}, el("p", {}, el("b", {}, "Nothing installed was found on this computer.")),
+              el("p", {}, "Toolbox lists the agents, skills, slash commands, plugins and MCP servers that Claude Code and the Claude desktop app have installed here (", el("code", {}, "~/.claude"), " and the desktop app's settings)."),
+              el("p", {}, "Run ", el("code", {}, "toolbox.py scan"), " to see which folders were checked."))
+          : el("div", {}, el("p", {}, el("b", {}, "No inventory yet.")),
+              el("p", {}, "On the computer with Claude installed, run ", el("code", {}, "python3 toolbox.py push"), " (or wait for the next automatic sync)."),
+              el("p", {}, "Setup steps: github.com/jbeck22/toolbox")));
     }
   }
 

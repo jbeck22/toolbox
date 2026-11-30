@@ -31,7 +31,17 @@ git clone https://github.com/jbeck22/toolbox && cd toolbox
 python3 toolbox.py html --open
 ```
 
-This writes `~/toolbox.html`, one self-contained page with your catalog built in, and opens it. You can email it or keep it anywhere. On Windows, use `py toolbox.py html --open`.
+This writes `~/toolbox.html`, one self-contained page with your catalog built in, and opens it. You can email it or keep it anywhere.
+
+**Windows (PowerShell):** run the commands one at a time, because Windows PowerShell 5.1 doesn't accept `&&`:
+
+```powershell
+git clone https://github.com/jbeck22/toolbox
+cd toolbox
+python toolbox.py html --open
+```
+
+Toolbox only lists what's installed on the computer you run it on. If it says "Found nothing", it prints which folders it checked. Usually that means Claude Code isn't installed on that machine, or no agents or skills have been added there yet.
 
 ### 2. Local site, always up to date (macOS / Linux)
 

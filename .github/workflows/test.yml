@@ -27,3 +27,12 @@ jobs:
           python -c "import json; d=json.load(open('catalog.json')); n={i['name'] for i in d['items']}; assert {'Demo Agent','demo'} <= n, n"
           python toolbox.py html -o toolbox.html
           python -c "s=open('toolbox.html',encoding='utf-8').read(); assert 'TOOLBOX_DATA' in s and 'Demo Agent' in s"
+      - name: Finds the Microsoft Store build of the Claude desktop app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:LOCALAPPDATA "Packages\Claude_test123\LocalCache\Roaming\Claude"
+          New-Item -ItemType Directory -Force -Path $d | Out-Null
+          Set-Content -Path (Join-Path $d "claude_desktop_config.json") -Value '{"mcpServers":{"store-demo":{"command":"npx","args":["demo"]}}}'
+          python toolbox.py scan --out store.json
+          python -c "import json; d=json.load(open('store.json')); assert any(i['name']=='store-demo' for i in d['items']), [i['name'] for i in d['items']]"

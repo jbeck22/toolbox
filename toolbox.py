@@ -31,7 +31,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 HOME = Path.home()
 CONF_DIR = Path(os.environ.get("TOOLBOX_HOME", HOME / ".toolbox")).expanduser()
 LEGACY_CONF_DIR = HOME / ".claude-catalog"
@@ -45,16 +45,25 @@ MAX_BODY_CHARS = 80_000
 DEFAULT_PORT = 8590
 
 
-def _desktop_dir():
+def _desktop_dirs():
+    """Where the Claude desktop app keeps its data. On Windows the Microsoft Store
+    (MSIX) build redirects AppData into its package folder, so check both."""
     system = platform.system()
     if system == "Darwin":
-        return HOME / "Library" / "Application Support" / "Claude"
+        return [HOME / "Library" / "Application Support" / "Claude"]
     if system == "Windows":
-        return Path(os.environ.get("APPDATA", HOME / "AppData" / "Roaming")) / "Claude"
-    return Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "Claude"
+        roaming = Path(os.environ.get("APPDATA", HOME / "AppData" / "Roaming"))
+        local = Path(os.environ.get("LOCALAPPDATA", HOME / "AppData" / "Local"))
+        dirs = [roaming / "Claude"]
+        pkgs = local / "Packages"
+        if pkgs.is_dir():
+            dirs += sorted(p / "LocalCache" / "Roaming" / "Claude" for p in pkgs.glob("*Claude*"))
+        return dirs
+    return [Path(os.environ.get("XDG_CONFIG_HOME", HOME / ".config")) / "Claude"]
 
 
-DESKTOP_DIR = _desktop_dir()
+DESKTOP_DIRS = _desktop_dirs()
+DESKTOP_DIR = next((d for d in DESKTOP_DIRS if d.is_dir()), DESKTOP_DIRS[0])
 
 DEFAULT_CONFIG = {
     "server_url": "",            # e.g. http://192.168.1.10:8590 - only needed for `push`
@@ -519,34 +528,42 @@ def scan_mcp():
     cj = CLAUDE_JSON
     if cj.exists():
         try:
-            data = json.loads(cj.read_text())
+            data = json.loads(cj.read_text(encoding="utf-8-sig"))
             for n, c in (data.get("mcpServers") or {}).items():
                 out.append(mcp_item(n, c, "MCP: Claude Code", "Claude Code"))
         except Exception as exc:
             WARNINGS.append(f"could not parse ~/.claude.json: {exc}")
-    dc = DESKTOP_DIR / "claude_desktop_config.json"
-    if dc.exists():
+    for ddir in DESKTOP_DIRS:
+        dc = ddir / "claude_desktop_config.json"
+        if not dc.exists():
+            continue
         try:
-            data = json.loads(dc.read_text())
+            data = json.loads(dc.read_text(encoding="utf-8-sig"))
             for n, c in (data.get("mcpServers") or {}).items():
                 out.append(mcp_item(n, c, "MCP: Claude Desktop", "Claude Desktop"))
         except Exception as exc:
-            WARNINGS.append(f"could not parse claude_desktop_config.json: {exc}")
+            WARNINGS.append(f"could not parse {dc}: {exc}")
     return out
 
 
 def scan_desktop_skills(max_seconds=20):
     """Skills the Claude Desktop app has synced locally (account/org skills)."""
     out, seen = [], set()
-    if not DESKTOP_DIR.is_dir():
-        return out
+    for ddir in DESKTOP_DIRS:
+        if ddir.is_dir():
+            out += _scan_desktop_dir(ddir, seen, max_seconds)
+    return out
+
+
+def _scan_desktop_dir(root, seen, max_seconds):
+    out = []
     start = time.time()
-    for dirpath, dirnames, filenames in os.walk(DESKTOP_DIR):
+    for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in DESKTOP_SKIP and not d.startswith(".")]
         if time.time() - start > max_seconds:
             WARNINGS.append("Desktop skill scan stopped early (took too long)")
             break
-        if dirpath.count(os.sep) - str(DESKTOP_DIR).count(os.sep) > 9:
+        if dirpath.count(os.sep) - str(root).count(os.sep) > 9:
             dirnames[:] = []
             continue
         if "SKILL.md" in filenames:
@@ -627,6 +644,19 @@ def build_payload(cfg):
         ai_enrich(items, cfg["ai_summaries"])
     return {"generated_at": time.time(), "host": socket.gethostname(), "items": items,
             "divisions": div_labels, "warnings": list(WARNINGS), "toolbox_version": VERSION}
+
+
+def locations_report():
+    """Plain list of the places scanned, for when nothing turns up."""
+    rows = [("Claude Code folder", CLAUDE_DIR), ("Claude Code settings", CLAUDE_JSON)]
+    rows += [("Claude desktop app", d) for d in DESKTOP_DIRS]
+    lines = ["Looked in:"]
+    for label, p in rows:
+        lines.append(f"  {'found  ' if p.exists() else 'missing'}  {label}: {p}")
+    if not CLAUDE_DIR.exists():
+        lines.append("No Claude Code folder here. Toolbox lists what Claude Code (and the desktop app) have")
+        lines.append("installed on THIS computer - install Claude Code or add agents/skills, then run it again.")
+    return "\n".join(lines)
 
 
 def describe(items):
@@ -913,6 +943,8 @@ def push(cfg, payload):
 def cmd_scan(cfg, args):
     payload = build_payload(cfg)
     print(f"Found {describe(payload['items'])}")
+    if not payload["items"]:
+        print(locations_report())
     for w in payload["warnings"][:10]:
         print("  note:", w)
     if args.out:
@@ -924,6 +956,8 @@ def cmd_push(cfg, args):
     t0 = time.time()
     payload = build_payload(cfg)
     print(f"Found {describe(payload['items'])} in {time.time() - t0:.1f}s")
+    if not payload["items"]:
+        print(locations_report())
     for w in payload["warnings"][:10]:
         print("  note:", w)
     fingerprint = content_hash(json.dumps(payload["items"], sort_keys=True, default=str))
@@ -953,6 +987,8 @@ def cmd_html(cfg, args):
     out = Path(args.output).expanduser() if args.output else HOME / "toolbox.html"
     build_html(store.read(), out)
     print(f"Found {describe(payload['items'])}")
+    if not payload["items"]:
+        print(locations_report())
     print(f"Wrote {out}")
     if args.open:
         webbrowser.open(out.resolve().as_uri())
