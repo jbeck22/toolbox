@@ -1,0 +1,13 @@
+{
+  "name": "toolbox",
+  "owner": { "name": "Jeramey Beck", "url": "https://github.com/jbeck22" },
+  "metadata": { "description": "Toolbox: a catalog of what you have installed in Claude" },
+  "plugins": [
+    {
+      "name": "toolbox",
+      "source": "./",
+      "description": "Browse every agent, skill, slash command, plugin and MCP server you have installed. Run /toolbox.",
+      "version": "1.1.0"
+    }
+  ]
+}

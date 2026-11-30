@@ -1,0 +1,15 @@
+# docker compose up -d   (or paste into Unraid's Compose Manager)
+services:
+  toolbox:
+    image: ghcr.io/jbeck22/toolbox:latest
+    # build: .            # use this instead to build from source
+    container_name: toolbox
+    restart: unless-stopped
+    ports:
+      - "8590:8000"
+    environment:
+      - SYNC_TOKEN=change-me-to-a-long-random-string   # openssl rand -hex 24
+      - NEW_DAYS=7
+      - TZ=America/New_York
+    volumes:
+      - ./toolbox-data:/data   # on Unraid: /mnt/user/appdata/toolbox:/data

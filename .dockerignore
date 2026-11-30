@@ -1,0 +1,9 @@
+.git
+.github
+docs
+commands
+.claude-plugin
+*.md
+install.sh
+uninstall.sh
+unraid

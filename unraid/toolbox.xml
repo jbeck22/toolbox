@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- Install: save as /boot/config/plugins/dockerMan/templates-user/my-toolbox.xml,
+     then Docker > Add Container > Template: toolbox -->
+<Container version="2">
+  <Name>toolbox</Name>
+  <Repository>ghcr.io/jbeck22/toolbox:latest</Repository>
+  <Registry>https://github.com/jbeck22/toolbox/pkgs/container/toolbox</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/jbeck22/toolbox/issues</Support>
+  <Project>https://github.com/jbeck22/toolbox</Project>
+  <Overview>Toolbox is a browsable, searchable catalog of every Claude Code agent, skill, slash command, plugin and MCP server installed on your computer, with plain-English summaries and copy-ready example prompts. A small script on your computer pushes updates here whenever you install something new.</Overview>
+  <Category>Tools: Productivity:</Category>
+  <WebUI>http://[IP]:[PORT:8000]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/jbeck22/toolbox/main/web/icon.png</Icon>
+  <Config Name="Web UI port" Target="8000" Default="8590" Mode="tcp" Description="Port for the website" Type="Port" Display="always" Required="true">8590</Config>
+  <Config Name="Appdata" Target="/data" Default="/mnt/user/appdata/toolbox" Mode="rw" Description="Catalog and change history" Type="Path" Display="always" Required="true">/mnt/user/appdata/toolbox</Config>
+  <Config Name="SYNC_TOKEN" Target="SYNC_TOKEN" Default="" Mode="" Description="Shared secret your computer uses to push updates (generate with: openssl rand -hex 24). Use the same value with install.sh --token." Type="Variable" Display="always" Required="true" Mask="true"></Config>
+  <Config Name="NEW_DAYS" Target="NEW_DAYS" Default="7" Mode="" Description="Days an item keeps its NEW badge" Type="Variable" Display="advanced" Required="false">7</Config>
+  <Config Name="TZ" Target="TZ" Default="America/New_York" Mode="" Description="Time zone" Type="Variable" Display="advanced" Required="false">America/New_York</Config>
+</Container>

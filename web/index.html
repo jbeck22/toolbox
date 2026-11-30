@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toolbox</title>
+<meta name="description" content="Every agent, skill, slash command, plugin and MCP server installed in Claude on this computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c2410c'/%3E%3Cpath d='M9 11h14M9 16h14M9 21h9' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="mark" aria-hidden="true"></div>
+    <div>
+      <h1>Toolbox <span class="for">for Claude</span></h1>
+      <p class="sub" id="syncInfo">Loading…</p>
+    </div>
+  </div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search name, description, contents…  ( / )" autocomplete="off" aria-label="Search">
+  </div>
+  <button class="icon-btn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle theme">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<nav class="types" id="typeTabs" aria-label="Type"></nav>
+
+<div class="layout">
+  <aside class="rail" id="rail" aria-label="Filters">
+    <section>
+      <h2>Where it's installed</h2>
+      <div id="scopeFilters" class="checks"></div>
+    </section>
+    <section id="divSection" hidden>
+      <h2>Division</h2>
+      <div id="divFilters" class="checks"></div>
+    </section>
+    <section>
+      <h2>Sort</h2>
+      <select id="sort" aria-label="Sort">
+        <option value="name">Name A–Z</option>
+        <option value="new">Newest first</option>
+        <option value="type">Type</option>
+      </select>
+      <label class="check solo"><input type="checkbox" id="onlyNew"> Only new this week</label>
+    </section>
+    <section id="historySection">
+      <h2>Recent changes</h2>
+      <ol id="history" class="history"></ol>
+    </section>
+  </aside>
+
+  <main>
+    <div id="newStrip" class="new-strip" hidden></div>
+    <div class="result-bar"><span id="count"></span><button class="link" id="clearBtn" hidden>Clear filters</button></div>
+    <div id="grid" class="grid" aria-live="polite"></div>
+    <div id="empty" class="empty" hidden></div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" role="dialog" aria-labelledby="dTitle">
+  <div class="drawer-head">
+    <div class="d-emoji" id="dEmoji"></div>
+    <div class="d-titles">
+      <div class="d-kicker" id="dKicker"></div>
+      <h2 id="dTitle"></h2>
+    </div>
+    <button class="icon-btn" id="closeBtn" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+
+<div class="toast" id="toast" hidden></div>
+<script src="marked.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

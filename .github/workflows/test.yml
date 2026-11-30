@@ -1,0 +1,26 @@
+name: Test
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Smoke test
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.claude/agents" "$HOME/.claude/skills/demo"
+          printf -- '---\nname: Demo Agent\ndescription: Expert demo agent specializing in testing, linting and docs.\n---\n## Core Mission\n- Make sure the build works\n' > "$HOME/.claude/agents/demo.md"
+          printf -- '---\nname: demo\ndescription: Demo skill. Use when the user says "run the demo please".\n---\nBody\n' > "$HOME/.claude/skills/demo/SKILL.md"
+          python toolbox.py scan --out catalog.json
+          python -c "import json; d=json.load(open('catalog.json')); n={i['name'] for i in d['items']}; assert {'Demo Agent','demo'} <= n, n"
+          python toolbox.py html -o toolbox.html
+          python -c "s=open('toolbox.html',encoding='utf-8').read(); assert 'TOOLBOX_DATA' in s and 'Demo Agent' in s"
