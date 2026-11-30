@@ -7,7 +7,7 @@
       "name": "toolbox",
       "source": "./",
       "description": "Browse every agent, skill, slash command, plugin and MCP server you have installed. Run /toolbox.",
-      "version": "1.1.1"
+      "version": "1.1.2"
     }
   ]
 }

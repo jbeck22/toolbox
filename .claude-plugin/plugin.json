@@ -1,6 +1,6 @@
 {
   "name": "toolbox",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Browse every agent, skill, slash command, plugin and MCP server you have installed, with summaries and example prompts. Run /toolbox.",
   "author": { "name": "Jeramey Beck", "url": "https://github.com/jbeck22" },
   "homepage": "https://github.com/jbeck22/toolbox",

@@ -36,3 +36,10 @@ jobs:
           Set-Content -Path (Join-Path $d "claude_desktop_config.json") -Value '{"mcpServers":{"store-demo":{"command":"npx","args":["demo"]}}}'
           python toolbox.py scan --out store.json
           python -c "import json; d=json.load(open('store.json')); assert any(i['name']=='store-demo' for i in d['items']), [i['name'] for i in d['items']]"
+      - name: Reads Windows files saved with a byte-order mark and CRLF line endings
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.claude/agents"
+          printf '\xef\xbb\xbf---\r\nname: BOM Agent\r\ndescription: Saved by Notepad.\r\n---\r\nBody\r\n' > "$HOME/.claude/agents/bom.md"
+          python toolbox.py scan --out bom.json
+          python -c "import json; d=json.load(open('bom.json', encoding='utf-8')); assert any(i['name']=='BOM Agent' and i['description']=='Saved by Notepad.' for i in d['items'])"

@@ -31,7 +31,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 HOME = Path.home()
 CONF_DIR = Path(os.environ.get("TOOLBOX_HOME", HOME / ".toolbox")).expanduser()
 LEGACY_CONF_DIR = HOME / ".claude-catalog"
@@ -118,7 +118,7 @@ def expand(p):
 
 def read_text(path):
     try:
-        return path.read_text(encoding="utf-8", errors="replace")
+        return path.read_text(encoding="utf-8-sig", errors="replace")
     except Exception as exc:
         WARNINGS.append(f"unreadable: {path} ({exc})")
         return None
@@ -663,8 +663,8 @@ def describe(items):
     counts = {}
     for it in items:
         counts[it["type"]] = counts.get(it["type"], 0) + 1
-    names = {"agent": "agents", "skill": "skills", "command": "slash commands", "plugin": "plugins", "mcp": "MCP servers"}
-    return ", ".join(f"{v} {names.get(k, k)}" for k, v in sorted(counts.items())) or "nothing"
+    names = {"agent": "agent", "skill": "skill", "command": "slash command", "plugin": "plugin", "mcp": "MCP server"}
+    return ", ".join(f"{v} {names.get(k, k)}{'' if v == 1 else 's'}" for k, v in sorted(counts.items())) or "nothing"
 
 
 # --------------------------------------------------------------------------- optional AI summaries
