@@ -6,14 +6,17 @@ jobs:
   test:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python: ["3.9", "3.12"]
+        python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Syntax stays Python 3.9 compatible (macOS system python)
+        run: python -c "import ast; ast.parse(open('toolbox.py', encoding='utf-8').read(), feature_version=(3, 9))"
       - name: Smoke test
         shell: bash
         run: |
