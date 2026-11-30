@@ -239,9 +239,9 @@
 
   function renderHeader() {
     $("#syncInfo").textContent = STATIC
-      ? `Snapshot of ${state.host || "this computer"} · ${state.receivedAt ? fmtDate(state.receivedAt) : ""} · ${state.items.length} items`
+      ? `Snapshot of ${state.host || "this computer"} · ${state.receivedAt ? fmtDate(state.receivedAt) : ""} · ${state.items.length} item${state.items.length === 1 ? "" : "s"}`
       : state.receivedAt
-        ? `Updated ${ago(state.receivedAt)}${state.host ? ` from ${state.host}` : ""} · ${state.items.length} items`
+        ? `Updated ${ago(state.receivedAt)}${state.host ? ` from ${state.host}` : ""} · ${state.items.length} item${state.items.length === 1 ? "" : "s"}`
         : "Waiting for the first sync";
   }
 
