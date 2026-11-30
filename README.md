@@ -159,6 +159,10 @@ toolbox server                            what the Docker image runs
 
 Upgrading from the first version (`~/.claude-catalog`)? Run `./install.sh`. It reuses your existing server URL and token and removes the old background job.
 
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 MIT. Not affiliated with Anthropic. "Claude" is a trademark of Anthropic.

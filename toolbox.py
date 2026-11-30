@@ -31,7 +31,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 HOME = Path.home()
 CONF_DIR = Path(os.environ.get("TOOLBOX_HOME", HOME / ".toolbox")).expanduser()
 LEGACY_CONF_DIR = HOME / ".claude-catalog"
