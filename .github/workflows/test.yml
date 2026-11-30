@@ -27,6 +27,20 @@ jobs:
           python -c "import json; d=json.load(open('catalog.json')); n={i['name'] for i in d['items']}; assert {'Demo Agent','demo'} <= n, n"
           python toolbox.py html -o toolbox.html
           python -c "s=open('toolbox.html',encoding='utf-8').read(); assert 'TOOLBOX_DATA' in s and 'Demo Agent' in s"
+      - name: Server keeps one catalog per computer
+        shell: python
+        run: |
+          import importlib.util, os, tempfile
+          spec = importlib.util.spec_from_file_location("tb", "toolbox.py"); tb = importlib.util.module_from_spec(spec); spec.loader.exec_module(tb)
+          d = tempfile.mkdtemp()
+          item = lambda i: {"id": "agent:user:" + i, "name": i, "hash": "x", "type": "agent"}
+          tb.CatalogStore(d).apply({"host": "mac.localdomain", "items": [item("a"), item("b")]})  # pre-1.2 layout
+          s = tb.MultiHostStore(d)
+          assert s.read()["hosts"] == ["mac"] and not os.path.exists(os.path.join(d, "catalog.json"))
+          assert s.apply({"host": "mac.local", "items": [item("a")]})["removed"] == 1  # same computer, other suffix
+          s.apply({"host": "pc", "items": [item("a")]})
+          r = s.read(); ids = [i["id"] for i in r["items"]]
+          assert r["hosts"] == ["mac", "pc"] and len(set(ids)) == 2 and {i["host"] for i in r["items"]} == {"mac", "pc"}, r
       - name: Finds the Microsoft Store build of the Claude desktop app
         if: runner.os == 'Windows'
         shell: pwsh

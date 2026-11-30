@@ -12,7 +12,7 @@
   const TYPE = Object.fromEntries(TYPES.map(t => [t.key, t]));
   const FALLBACK_EMOJI = { agent: "🤖", skill: "🧩", command: "⌘", plugin: "📦", mcp: "🔌" };
 
-  const state = { items: [], byId: new Map(), divisions: {}, version: "", type: "all", scopes: new Set(), divs: new Set(),
+  const state = { items: [], byId: new Map(), divisions: {}, version: "", type: "all", scopes: new Set(), divs: new Set(), hostSel: new Set(), hosts: [],
     q: "", sort: "name", onlyNew: false, history: [], receivedAt: null };
 
   const STATIC = !!window.TOOLBOX_DATA;
@@ -125,12 +125,14 @@
   const passScope = it => !state.scopes.size || state.scopes.has(it.scope);
   const passDiv = it => !state.divs.size || state.divs.has(it.division || "_none");
   const passNew = it => !state.onlyNew || it.is_new;
+  const passHost = it => !state.hostSel.size || state.hostSel.has(it.host);
+  const multiHost = () => state.hosts.length > 1;
 
   const filtered = () => {
     const ts = terms();
     const out = [];
     for (const it of state.items) {
-      if (!passType(it) || !passScope(it) || !passDiv(it) || !passNew(it)) continue;
+      if (!passType(it) || !passHost(it) || !passScope(it) || !passDiv(it) || !passNew(it)) continue;
       const s = score(it, ts);
       if (s) out.push([s, it]);
     }
@@ -155,13 +157,18 @@
   }
 
   function renderFacets() {
-    const scopeCounts = new Map(), divCounts = new Map();
+    const scopeCounts = new Map(), divCounts = new Map(), hostCounts = new Map(state.hosts.map(h => [h, 0]));
     for (const it of state.items) {
       if (!passType(it) || !passNew(it)) continue;
+      if (passScope(it) && passDiv(it)) hostCounts.set(it.host, (hostCounts.get(it.host) || 0) + 1);
+      if (!passHost(it)) continue;
       if (passDiv(it)) scopeCounts.set(it.scope, (scopeCounts.get(it.scope) || 0) + 1);
       if (passScope(it) && it.type === "agent") divCounts.set(it.division || "_none", (divCounts.get(it.division || "_none") || 0) + 1);
     }
     for (const s of state.scopes) if (!scopeCounts.has(s)) scopeCounts.set(s, 0);
+    $("#hostSection").hidden = !multiHost();
+    if (multiHost()) $("#hostFilters").replaceChildren(...[...hostCounts].map(([h, n]) => checkbox(h, n, state.hostSel.has(h),
+      on => { on ? state.hostSel.add(h) : state.hostSel.delete(h); update(); })));
     const scopeOrder = s => (s.startsWith("Claude Code") ? 0 : s === "Claude Desktop" ? 1 : s === "Plugins" ? 2 : s.startsWith("Plugin:") ? 3 : s.startsWith("Project:") ? 4 : 5);
     const scopes = [...scopeCounts].sort((a, b) => scopeOrder(a[0]) - scopeOrder(b[0]) || a[0].localeCompare(b[0]));
     $("#scopeFilters").replaceChildren(...scopes.map(([s, n]) => checkbox(s.replace(/^Claude Code \(user\)$/, "Claude Code (all projects)"), n, state.scopes.has(s),
@@ -200,7 +207,7 @@
     const frag = document.createDocumentFragment();
     list.forEach(it => frag.append(card(it, ts)));
     grid.replaceChildren(frag);
-    const active = state.q || state.scopes.size || state.divs.size || state.onlyNew;
+    const active = state.q || state.hostSel.size || state.scopes.size || state.divs.size || state.onlyNew;
     $("#count").textContent = `${list.length} of ${state.items.length} shown`;
     $("#clearBtn").hidden = !active;
     empty.hidden = list.length > 0;
@@ -231,7 +238,7 @@
   function renderHistory() {
     const h = state.history.filter(e => !e.initial).slice(0, 8);
     $("#historySection").hidden = !h.length;
-    $("#history").replaceChildren(...h.map(e => el("li", {}, el("time", {}, fmtDate(e.at)),
+    $("#history").replaceChildren(...h.map(e => el("li", {}, el("time", {}, fmtDate(e.at) + (multiHost() && e.host ? ` · ${e.host}` : "")),
       e.added.length ? el("div", { class: "add" }, `+ ${e.added.slice(0, 3).join(", ")}${e.added.length > 3 ? ` and ${e.added.length - 3} more` : ""}`) : "",
       e.removed.length ? el("div", { class: "rem" }, `− ${e.removed.slice(0, 3).join(", ")}${e.removed.length > 3 ? ` and ${e.removed.length - 3} more` : ""}`) : "",
       e.updated.length ? el("div", {}, `~ ${e.updated.length} updated`) : "")));
@@ -247,7 +254,7 @@
 
   function update() { renderTabs(); renderFacets(); renderGrid(); renderNewStrip(); }
   function clearFilters() {
-    state.q = ""; $("#q").value = ""; state.scopes.clear(); state.divs.clear(); state.onlyNew = false; $("#onlyNew").checked = false; update();
+    state.q = ""; $("#q").value = ""; state.scopes.clear(); state.divs.clear(); state.hostSel.clear(); state.onlyNew = false; $("#onlyNew").checked = false; update();
   }
 
   // ---------------------------------------------------------------- drawer
@@ -283,12 +290,13 @@
     }
 
     if (it.type === "plugin") {
-      const kids = state.items.filter(x => x.plugin === it.plugin && x.id !== it.id);
+      const kids = state.items.filter(x => x.plugin === it.plugin && x.host === it.host && x.id !== it.id);
       if (kids.length) body.push(el("h4", {}, "Included in this plugin"),
         el("div", { class: "toc" }, kids.map(k => el("button", { class: "chip", onclick: () => openItem(k.id) }, `${FALLBACK_EMOJI[k.type]} ${k.type === "command" ? "/" + k.name : prettyName(k)}`))));
     }
 
     const facts = [["Installed in", it.scope === "Claude Code (user)" ? "Claude Code — available in every project" : it.scope]];
+    if (multiHost()) facts.push(["Computer", it.host]);
     if (it.app) facts.push(["App", it.app]);
     if (it.plugin) facts.push(["Plugin", `${it.plugin}${it.marketplace ? ` (${it.marketplace})` : ""}${it.enabled === false ? " — disabled" : ""}`]);
     if (it.model) facts.push(["Model", it.model]);
@@ -327,6 +335,8 @@
     state.history = data.history || [];
     state.receivedAt = data.received_at || null;
     state.host = data.host || "";
+    state.hosts = data.hosts || (data.host ? [data.host] : []);
+    for (const h of [...state.hostSel]) if (!state.hosts.includes(h)) state.hostSel.delete(h);
     if (STATIC) {
       const now = Date.now() / 1000;
       state.items.forEach(i => { i.is_new = !!i.first_seen && now - i.first_seen < 7 * 86400; });

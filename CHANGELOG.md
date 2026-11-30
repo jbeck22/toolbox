@@ -2,6 +2,11 @@
 
 All notable changes to Toolbox. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.2.0 (2026-11-30)
+- **Several computers, one server:** the server keeps a separate list for each computer that pushes to it (by short hostname, so `.local` and `.localdomain` count as the same Mac). The site adds a **Computer** filter when more than one computer has pushed, and shows the computer in each item's details and in Recent changes.
+- Upgrading moves the server's existing list into `/data/hosts/<name>/` automatically. To remove a computer, delete its folder there.
+- CI tests the per-computer server store.
+
 ## 1.1.3 (2026-11-30)
 - The page header says "1 item" instead of "1 items".
 

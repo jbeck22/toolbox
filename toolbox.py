@@ -31,7 +31,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.1.3"
+VERSION = "1.2.0"
 HOME = Path.home()
 CONF_DIR = Path(os.environ.get("TOOLBOX_HOME", HOME / ".toolbox")).expanduser()
 LEGACY_CONF_DIR = HOME / ".claude-catalog"
@@ -820,6 +820,74 @@ class CatalogStore:
         return cat
 
 
+class MultiHostStore:
+    """Server mode: one CatalogStore per computer under <data>/hosts/<name>, merged on read."""
+
+    def __init__(self, data_dir, new_days=7.0):
+        self.dir = Path(data_dir)
+        self.hosts_dir = self.dir / "hosts"
+        self.new_days = new_days
+        self.lock = threading.Lock()
+        self.stores = {}
+
+    @staticmethod
+    def host_key(host):
+        # ponytail: short hostname only, since macOS flips between .local and .localdomain
+        short = (host or "").split(".")[0].strip().lower()
+        return re.sub(r"[^a-z0-9_-]+", "-", short).strip("-") or "unknown"
+
+    def _store(self, key):
+        if key not in self.stores:
+            self.stores[key] = CatalogStore(self.hosts_dir / key, self.new_days)
+        return self.stores[key]
+
+    def _migrate_legacy(self):
+        """Before 1.2.0 the server kept a single catalog in <data>; move it into hosts/<name>."""
+        old = self.dir / "catalog.json"
+        if not old.exists():
+            return
+        host = CatalogStore._read(old, {}).get("host", "")
+        dest = self.hosts_dir / self.host_key(host)
+        dest.mkdir(parents=True, exist_ok=True)
+        for name in ("catalog.json", "state.json"):
+            if (self.dir / name).exists() and not (dest / name).exists():
+                os.replace(self.dir / name, dest / name)
+
+    def apply(self, payload):
+        with self.lock:
+            self._migrate_legacy()
+            return self._store(self.host_key(payload.get("host", ""))).apply(payload)
+
+    def read(self):
+        with self.lock:
+            self._migrate_legacy()
+            keys = sorted(p.name for p in self.hosts_dir.iterdir() if (p / "catalog.json").exists()) \
+                if self.hosts_dir.is_dir() else []
+        cats = [(k, self._store(k).read()) for k in keys]
+        if not cats:
+            return {"items": [], "history": [], "empty": True, "version": "", "hosts": []}
+        multi = len(cats) > 1
+        out = {"items": [], "history": [], "divisions": {}, "warnings": [], "hosts": []}
+        for key, cat in cats:
+            name = (cat.get("host") or key).split(".")[0]
+            out["hosts"].append(name)
+            for it in cat.get("items", []):
+                it["host"] = name
+                if multi:  # ids are only unique per computer
+                    it["id"] = f"{key}/{it['id']}"
+            out["items"] += cat.get("items", [])
+            out["history"] += [dict(e, host=name) for e in cat.get("history", [])]
+            out["divisions"].update(cat.get("divisions") or {})
+            out["warnings"] += [f"{name}: {w}" if multi else w for w in cat.get("warnings", [])]
+        out["history"].sort(key=lambda e: e.get("at", 0), reverse=True)
+        out["history"] = out["history"][:50]
+        out["host"] = ", ".join(out["hosts"])
+        out["received_at"] = max(c.get("received_at") or 0 for _, c in cats)
+        out["generated_at"] = max(c.get("generated_at") or 0 for _, c in cats)
+        out["version"] = hashlib.sha256("|".join(f"{k}:{c.get('version')}" for k, c in cats).encode()).hexdigest()[:16]
+        return out
+
+
 # --------------------------------------------------------------------------- web
 MIME = {".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8",
         ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json",
@@ -1019,7 +1087,7 @@ def cmd_server(cfg, args):
     data_dir = Path(os.environ.get("DATA_DIR", args.data))
     token = os.environ.get("SYNC_TOKEN", "").strip()
     port = int(os.environ.get("PORT", args.port))
-    store = CatalogStore(data_dir, float(os.environ.get("NEW_DAYS", "7")))
+    store = MultiHostStore(data_dir, float(os.environ.get("NEW_DAYS", "7")))
     data_dir.mkdir(parents=True, exist_ok=True)
     if not token:
         print("WARNING: SYNC_TOKEN not set - the site will load but nothing can push to it.", flush=True)

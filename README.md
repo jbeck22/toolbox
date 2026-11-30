@@ -83,6 +83,8 @@ Or use [`docker-compose.yml`](docker-compose.yml). For **Unraid**, save [`unraid
 
 Your computer now pushes an update whenever you change `~/.claude/agents`, `skills`, `commands`, `plugins`, `settings.json` or the Claude Desktop config. It also pushes at login and every 30 minutes. Open pages refresh themselves.
 
+**Several computers:** run the same install on each one with the same server and token. The server keeps a separate list for each computer, named by its hostname, and the site gets a **Computer** filter. To drop a computer you no longer use, delete its folder under `/data/hosts/` on the server.
+
 > The image is built for `linux/amd64` and `linux/arm64` by GitHub Actions on every push to `main`. While the repo or package is private, run `docker login ghcr.io` on the server first, or build locally with `docker build -t toolbox .`.
 
 ### Claude Code plugin
